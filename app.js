@@ -183,7 +183,7 @@ $('#menuBtn').addEventListener('click', () => {
 /* ============ Router ============ */
 let cleanups = [];
 const onLeave = (fn) => cleanups.push(fn);
-const ROUTES = { '': home, home, leaders, committees, events, chat, login, register, admin, account };
+const ROUTES = { '': home, home, leaders, committees, events, chat, points: pointsPage, login, register, admin, account };
 
 function route() {
   const h = location.hash;
@@ -204,6 +204,70 @@ function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+
+/* ============ لوحة النقاط: توب 10 للنادي + توب 3 لكل لجنة ============ */
+function pointsPage() {
+  app.append(el('section', { class: 'page-head' }, el('div', { class: 'wrap' }, el('h1', {}, 'لوحة النقاط'), el('p', {}, 'الأعلى نقاطًا في النادي كامل، والأعلى في كل لجنة.'))));
+  const body = el('div', { class: 'wrap' });
+  app.append(el('section', { class: 'page-body' }, body));
+  if (!F) return body.append(el('div', { class: 'card' }, 'لازم تربط الموقع بـ Firebase أول.'));
+  if (!state.user) return body.append(el('div', { class: 'card center-state' }, el('h2', {}, 'سجّل دخولك عشان تشوف لوحة النقاط'), el('p', {}, 'لوحة النقاط للأعضاء المسجّلين فقط.'), el('div', { class: 'hero-actions' }, el('a', { class: 'btn btn-primary', href: '#/login' }, 'تسجيل الدخول'), el('a', { class: 'btn btn-outline', href: '#/register' }, 'حساب جديد'))));
+
+  const topBox = el('div', { class: 'card lb-card' }, el('div', { class: 'loading' }, 'جاري الحساب…'));
+  const comBox = el('div', { class: 'lb-grid' });
+  body.append(topBox, el('h2', { class: 'lb-sec' }, 'الأعلى في كل لجنة'), comBox);
+
+  let pts = null, people = {};
+  const MEDAL = ['🥇', '🥈', '🥉'];
+  const row = (r, i, showCom) => {
+    const me = r.uid === state.user.uid;
+    return el('li', { class: 'lb-row' + (i < 3 ? ' podium p' + (i + 1) : '') + (me ? ' me' : '') },
+      el('span', { class: 'lb-rank' }, i < 3 ? MEDAL[i] : String(i + 1)),
+      el('span', { class: `avatar av-${r.role || 'member'}` }, initial(r.name)),
+      el('span', { class: 'lb-info' }, el('strong', {}, r.name, me ? el('span', { class: 'badge b-new', style: 'margin-inline-start:6px' }, 'أنت') : null),
+        showCom ? el('span', {}, committeeName(r.committee)) : null),
+      el('span', { class: 'lb-pts' }, el('b', {}, String(r.total)), ' نقطة'));
+  };
+  const draw = () => {
+    if (!pts) return;
+    // مجموع كل عضو (كل اللجان) ومجموعه داخل كل لجنة
+    const tot = {}, byCom = {};
+    pts.forEach((e) => {
+      const n = Number(e.amount) || 0;
+      tot[e.uid] = (tot[e.uid] || 0) + n;
+      const k = e.committee + '|' + e.uid;
+      byCom[k] = (byCom[k] || 0) + n;
+    });
+    const info = (uid) => {
+      const p = people[uid] || {};
+      const last = pts.find((e) => e.uid === uid) || {};
+      return { name: p.name || last.name || '—', role: p.role, committee: p.committee || last.committee };
+    };
+    const rank = (list) => list.filter((r) => r.total > 0)
+      .sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name), 'ar'));
+    const top10 = rank(Object.keys(tot).map((uid) => ({ uid, total: tot[uid], ...info(uid) }))).slice(0, 10);
+    topBox.replaceChildren(
+      el('div', { class: 'box-head' }, el('h2', {}, '🏆 توب 10 في النادي'), el('span', { class: 'hint' }, 'تتحدث مباشرة')),
+      top10.length ? el('ol', { class: 'lb-list' }, top10.map((r, i) => row(r, i, true)))
+        : el('p', { class: 'empty-line' }, 'ما انسجلت نقاط للحين.'));
+    comBox.replaceChildren(...COMMITTEES.map((c) => {
+      const list = rank(Object.keys(byCom).filter((k) => k.startsWith(c.id + '|'))
+        .map((k) => { const uid = k.slice(c.id.length + 1); return { uid, total: byCom[k], ...info(uid), committee: c.id }; })).slice(0, 3);
+      const sum = pts.reduce((t, e) => t + (e.committee === c.id ? Number(e.amount) || 0 : 0), 0);
+      return el('div', { class: 'card lb-com' },
+        el('div', { class: 'box-head' }, el('h3', {}, c.name), el('span', { class: 'lb-sum' }, el('b', {}, String(sum)), ' نقطة')),
+        list.length ? el('ol', { class: 'lb-list' }, list.map((r, i) => row(r, i, false)))
+          : el('p', { class: 'empty-line' }, 'ما فيه نقاط للحين.'));
+    }));
+  };
+  const { collection, onSnapshot } = F.f;
+  onLeave(onSnapshot(collection(F.db, 'profiles'), (snap) => {
+    people = {}; snap.docs.forEach((d) => { people[d.id] = d.data(); }); draw();
+  }, (e) => console.error(e)));
+  onLeave(onSnapshot(collection(F.db, 'points'), (snap) => {
+    pts = snap.docs.map((d) => d.data()); draw();
+  }, (e) => { console.error(e); topBox.replaceChildren(el('div', { class: 'err' }, authError(e))); }));
+}
 
 /* ============ الشات العام ============ */
 function chat() {
@@ -305,9 +369,10 @@ function home() {
     ),
     el('section', { class: 'wrap quick-wrap', 'aria-label': 'صفحات المنصة' },
       el('div', { class: 'quick-grid' }, ...[
-        ['#/leaders', 'star', 'القادات', 'رئاسة النادي وقادة اللجان'],
+        ['#/leaders', 'users', 'القادات', 'رئاسة النادي وقادة اللجان'],
         ['#/committees', 'grid', 'اللجان', 'الأعضاء والنقاط والإعلانات'],
         ['#/events', 'calendar', 'الفعاليات', 'المواعيد والتطوّع'],
+        ['#/points', 'star', 'لوحة النقاط', 'الأعلى نقاطًا في النادي'],
         ['#/chat', 'chat', 'الشات العام', 'سولف مع أعضاء النادي'],
         state.user ? ['#/account', 'user', 'حسابي', 'بياناتك ومخالفاتك'] : ['#/register', 'user', 'انضم للنادي', 'سجّل واختر لجنتك']
       ].map(([href, ic, t, d]) => el('a', { class: 'quick', href },

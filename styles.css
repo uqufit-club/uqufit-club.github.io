@@ -463,3 +463,24 @@ dialog .modal{max-height:85vh;overflow-y:auto}
 .ben-card .icon-box{background:#eef2ff;color:#3b4a8f}
 .com-desc{margin:0;font-size:13px;color:var(--muted)}
 .ben-stat{background:#f5f7ff;border-color:#c9d1f0}
+/* ===== لوحة النقاط ===== */
+.lb-card{max-width:760px;margin-inline:auto}
+.lb-sec{margin:34px 0 14px;font-size:22px}
+.lb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.lb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lb-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.lb-row .avatar{width:38px;height:38px;font-size:15px}
+.lb-rank{width:30px;flex:none;text-align:center;font-weight:700;color:var(--muted);font-size:16px}
+.lb-row.podium .lb-rank{font-size:24px}
+.lb-row.p1{background:var(--gold-soft);border-color:var(--gold-line)}
+.lb-row.p2{background:#f4f6f8;border-color:#dde2e8}
+.lb-row.p3{background:#fbf3ec;border-color:#efd9c4}
+.lb-row.me{outline:2px solid var(--primary);outline-offset:-2px}
+.lb-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.lb-info strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-info span{font-size:12.5px;color:var(--muted)}
+.lb-pts{flex:none;color:var(--gold-text);font-size:13px}
+.lb-pts b{font-size:18px;color:var(--primary);font-variant-numeric:tabular-nums}
+.lb-com h3{margin:0;font-size:17px}
+.lb-sum{font-size:13px;color:var(--muted);flex:none}
+.lb-sum b{color:var(--gold-text);font-size:16px}
