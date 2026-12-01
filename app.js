@@ -226,7 +226,7 @@ function pointsPage() {
       el('span', { class: `avatar av-${r.role || 'member'}` }, initial(r.name)),
       el('span', { class: 'lb-info' }, el('strong', {}, r.name, me ? el('span', { class: 'badge b-new', style: 'margin-inline-start:6px' }, 'أنت') : null),
         showCom ? el('span', {}, committeeName(r.committee)) : null),
-      el('span', { class: 'lb-pts' }, el('b', {}, String(r.total)), ' نقطة'));
+      el('span', { class: 'lb-pts' }, el('b', {}, String(r.total)), ' ن'));
   };
   const draw = () => {
     if (!pts) return;
@@ -255,7 +255,7 @@ function pointsPage() {
         .map((k) => { const uid = k.slice(c.id.length + 1); return { uid, total: byCom[k], ...info(uid), committee: c.id }; })).slice(0, 3);
       const sum = pts.reduce((t, e) => t + (e.committee === c.id ? Number(e.amount) || 0 : 0), 0);
       return el('div', { class: 'card lb-com' },
-        el('div', { class: 'box-head' }, el('h3', {}, c.name), el('span', { class: 'lb-sum' }, el('b', {}, String(sum)), ' نقطة')),
+        el('div', { class: 'box-head' }, el('h3', {}, c.name), el('span', { class: 'lb-sum' }, el('b', {}, String(sum)), ' ن')),
         list.length ? el('ol', { class: 'lb-list' }, list.map((r, i) => row(r, i, false)))
           : el('p', { class: 'empty-line' }, 'ما فيه نقاط للحين.'));
     }));
